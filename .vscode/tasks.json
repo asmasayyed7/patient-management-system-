@@ -1,0 +1,28 @@
+{
+  // VS Code build task to compile the frontend app
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Hospital (frontend)",
+      "type": "shell",
+      "command": "g++",
+      "args": [
+        "-std=c++11",
+        "-Wall",
+        "-Wextra",
+        "-o",
+        "hospital",
+        "app.cpp",
+        "frontend.cpp"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    }
+  ]
+}

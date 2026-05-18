@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WellCare — Wellness Dashboard</title>
+  <meta name="description" content="WellCare Hospital Management System — a premium wellness dashboard for managing patient admissions, discharges, and medical records." />
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind CSS CDN (Play) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { jakarta: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            cream:      '#FCFAF7',
+            taupe:      '#EBE5DC',
+            apricot:    '#FFBB80',
+            rose:       '#FF85A8',
+            lavender:   '#E6E6FA',
+            mint:       '#E0FFF0',
+            mintText:   '#2D6A4F',
+            coral:      '#FFD8CC',
+            coralText:  '#8D361F',
+          },
+          boxShadow: {
+            card: '0 4px 24px 0 rgba(180,160,140,0.10)',
+            modal:'0 8px 48px 0 rgba(180,160,140,0.22)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ── Base ────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #FCFAF7; }
+
+    /* ── Scrollbar ───────────────────────────────────────── */
+    ::-webkit-scrollbar            { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track      { background: #FCFAF7; }
+    ::-webkit-scrollbar-thumb      { background: #EBE5DC; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover{ background: #d4c9bc; }
+
+    /* ── Gradient helpers ────────────────────────────────── */
+    .grad-primary { background: linear-gradient(135deg, #FFBB80 0%, #FF85A8 100%); }
+    .grad-primary-hover:hover { background: linear-gradient(135deg, #FFB070 0%, #FF6F98 100%); }
+    .grad-lavender { background: linear-gradient(135deg, #E6E6FA 0%, #d4d4f7 100%); }
+
+    /* ── Sidebar transition ──────────────────────────────── */
+    #sidebar { transition: transform 0.3s cubic-bezier(.4,0,.2,1); }
+
+    /* ── Active nav item ─────────────────────────────────── */
+    .nav-item-active { background: linear-gradient(135deg,#FFBB80,#FF85A8); color: #7a2d1f !important; font-weight: 700; }
+    .nav-item-active i { color: #7a2d1f !important; }
+
+    /* ── Modal animation ─────────────────────────────────── */
+    .modal-box { animation: modalIn .22s cubic-bezier(.4,0,.2,1); }
+    @keyframes modalIn { from { opacity:0; transform:scale(.96) translateY(8px); } to { opacity:1; transform:scale(1) translateY(0); } }
+
+    /* ── Filter pill active ──────────────────────────────── */
+    .pill-active { background: linear-gradient(135deg,#FFBB80,#FF85A8) !important; color:#7a2d1f !important; font-weight:700; }
+
+    /* ── Input focus ring ────────────────────────────────── */
+    .field:focus { outline: none; border-color: #FFBB80; box-shadow: 0 0 0 3px rgba(255,133,168,.18); }
+
+    /* ── Toast ───────────────────────────────────────────── */
+    #toast { transition: opacity .3s, transform .3s; }
+
+    /* ── Table row hover ─────────────────────────────────── */
+    .tr-hover:hover { background: #FCFAF7; }
+
+    /* ── Skeleton shimmer ────────────────────────────────── */
+    .shimmer {
+      background: linear-gradient(90deg, #f5f0ea 25%, #ede8e2 50%, #f5f0ea 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+    /* ── Drag-and-drop zone ──────────────────────────────── */
+    .drop-active { border-color: #FFDAB9 !important; background: #fff9f5 !important; }
+
+    /* ── Mobile card ─────────────────────────────────────── */
+    .mobile-card { transition: box-shadow .2s, transform .2s; }
+    .mobile-card:active { transform: scale(.985); }
+  </style>
+</head>
+
+<body class="min-h-screen font-jakarta">
+
+<!-- ══════════════════════════════════════════════════════════
+     MOBILE OVERLAY
+══════════════════════════════════════════════════════════ -->
+<div id="mobileOverlay"
+     class="fixed inset-0 bg-black/25 backdrop-blur-sm z-30 hidden md:hidden"
+     onclick="closeSidebar()"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════════════════ -->
+<aside id="sidebar"
+       class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-taupe flex flex-col
+              -translate-x-full md:translate-x-0">
+
+  <!-- Logo -->
+  <div class="px-6 py-5 border-b border-taupe flex items-center gap-3 shrink-0">
+    <div class="w-10 h-10 rounded-2xl grad-primary flex items-center justify-center shadow-md shrink-0">
+      <i class="fas fa-heart-pulse text-white text-base"></i>
+    </div>
+    <div>
+      <p class="text-[15px] font-800 text-gray-800 leading-tight">WellCare</p>
+      <p class="text-[11px] text-gray-400 font-500">Health Management</p>
+    </div>
+  </div>
+
+  <!-- Nav Links -->
+  <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+    <p class="text-[10px] font-700 text-gray-400 uppercase tracking-widest px-3 mb-2">Menu</p>
+
+    <button id="nav-dashboard"  onclick="setView('all')"        class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm text-gray-500 hover:bg-cream transition-all">
+      <i class="fas fa-grid-2 w-4 text-center"></i><span>Dashboard</span>
+    </button>
+    <button id="nav-admitted"   onclick="setView('Admitted')"   class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm text-gray-500 hover:bg-cream transition-all">
+      <i class="fas fa-hospital-user w-4 text-center"></i><span>Admitted</span>
+    </button>
+    <button id="nav-discharged" onclick="setView('Discharged')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm text-gray-500 hover:bg-cream transition-all">
+      <i class="fas fa-circle-check w-4 text-center"></i><span>Discharged</span>
+    </button>
+  </nav>
+
+  <!-- Admit CTA -->
+  <div class="p-4 border-t border-taupe shrink-0">
+    <button onclick="openAdmitModal()"
+            class="grad-primary grad-primary-hover w-full py-3 rounded-2xl text-sm font-700 text-white shadow-md
+                   hover:shadow-lg transition-all flex items-center justify-center gap-2">
+      <i class="fas fa-plus text-xs"></i> Admit New Patient
+    </button>
+  </div>
+</aside>
+
+<!-- ══════════════════════════════════════════════════════════
+     MAIN WRAPPER
+══════════════════════════════════════════════════════════ -->
+<div class="md:ml-64 flex flex-col min-h-screen">
+
+  <!-- Mobile Header -->
+  <header class="md:hidden sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-taupe
+                 flex items-center justify-between px-4 py-3 shadow-sm shrink-0">
+    <button onclick="openSidebar()"
+            class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-cream transition-colors">
+      <i class="fas fa-bars text-gray-600"></i>
+    </button>
+    <div class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded-xl grad-primary flex items-center justify-center">
+        <i class="fas fa-heart-pulse text-white text-xs"></i>
+      </div>
+      <span class="text-sm font-700 text-gray-800">WellCare</span>
+    </div>
+    <button onclick="openAdmitModal()"
+            class="grad-primary px-3 py-1.5 rounded-xl text-xs font-700 text-white shadow-sm">
+      <i class="fas fa-plus mr-1"></i>Admit
+    </button>
+  </header>
+
+  <!-- Page -->
+  <main class="flex-1 px-4 py-6 md:px-6 lg:px-8">
+
+    <!-- ── Page Title ──────────────────────────────────────── -->
+    <div class="mb-7">
+      <h1 class="text-2xl md:text-3xl font-800 text-gray-800">Wellness Dashboard</h1>
+      <p id="currentDate" class="text-sm text-gray-400 mt-1 font-500"></p>
+    </div>
+
+    <!-- ── Stats Grid ──────────────────────────────────────── -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+      <!-- Total -->
+      <div class="bg-white rounded-3xl p-5 border border-taupe shadow-card">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-10 h-10 rounded-2xl grad-lavender flex items-center justify-center">
+            <i class="fas fa-users text-purple-400 text-sm"></i>
+          </div>
+          <span class="text-[10px] font-600 text-gray-300 uppercase tracking-widest">Total</span>
+        </div>
+        <p id="statTotal" class="text-3xl font-800 text-gray-800">—</p>
+        <p class="text-xs text-gray-400 mt-1 font-500">Patients</p>
+      </div>
+
+      <!-- Admitted -->
+      <div class="bg-white rounded-3xl p-5 border border-taupe shadow-card">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-10 h-10 rounded-2xl bg-mint flex items-center justify-center">
+            <i class="fas fa-hospital-user text-mintText text-sm"></i>
+          </div>
+          <span class="text-[10px] font-600 text-gray-300 uppercase tracking-widest">Active</span>
+        </div>
+        <p id="statAdmitted" class="text-3xl font-800 text-gray-800">—</p>
+        <p class="text-xs text-gray-400 mt-1 font-500">Admitted</p>
+      </div>
+
+      <!-- Discharged -->
+      <div class="bg-white rounded-3xl p-5 border border-taupe shadow-card">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-10 h-10 rounded-2xl bg-coral flex items-center justify-center">
+            <i class="fas fa-circle-check text-coralText text-sm"></i>
+          </div>
+          <span class="text-[10px] font-600 text-gray-300 uppercase tracking-widest">Done</span>
+        </div>
+        <p id="statDischarged" class="text-3xl font-800 text-gray-800">—</p>
+        <p class="text-xs text-gray-400 mt-1 font-500">Discharged</p>
+      </div>
+
+      <!-- Rooms -->
+      <div class="bg-white rounded-3xl p-5 border border-taupe shadow-card">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-10 h-10 rounded-2xl bg-apricot/50 flex items-center justify-center">
+            <i class="fas fa-door-open text-orange-400 text-sm"></i>
+          </div>
+          <span class="text-[10px] font-600 text-gray-300 uppercase tracking-widest">Occupied</span>
+        </div>
+        <p id="statRooms" class="text-3xl font-800 text-gray-800">—</p>
+        <p class="text-xs text-gray-400 mt-1 font-500">Rooms</p>
+      </div>
+    </div>
+
+    <!-- ── Patient Panel ───────────────────────────────────── -->
+    <div class="bg-white rounded-3xl border border-taupe shadow-card overflow-hidden">
+
+      <!-- Panel Top Bar -->
+      <div class="px-5 py-4 md:px-6 border-b border-taupe">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <h2 class="text-base font-700 text-gray-800 shrink-0">Patient Records</h2>
+
+          <!-- Search -->
+          <div class="relative flex-1 sm:max-w-xs">
+            <i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300 text-sm pointer-events-none"></i>
+            <input id="searchInput" type="text" placeholder="Search name, room, contact…"
+                   oninput="onSearch(this.value)"
+                   class="field w-full pl-9 pr-4 py-2 rounded-2xl border border-taupe bg-cream text-sm
+                          text-gray-700 placeholder-gray-300 transition-all" />
+          </div>
+
+          <!-- Desktop add btn -->
+          <button onclick="openAdmitModal()"
+                  class="hidden sm:flex grad-primary items-center gap-2 px-4 py-2 rounded-2xl
+                         text-sm font-700 text-white shadow-sm hover:shadow-md transition-all shrink-0">
+            <i class="fas fa-plus text-xs"></i> Add Patient
+          </button>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex gap-2 mt-3 flex-wrap">
+          <button id="pill-all"        onclick="setFilter('all')"        class="filter-pill px-4 py-1.5 rounded-full text-xs font-600 bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all">All</button>
+          <button id="pill-Admitted"   onclick="setFilter('Admitted')"   class="filter-pill px-4 py-1.5 rounded-full text-xs font-600 bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all">Admitted</button>
+          <button id="pill-Discharged" onclick="setFilter('Discharged')" class="filter-pill px-4 py-1.5 rounded-full text-xs font-600 bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all">Discharged</button>
+        </div>
+      </div>
+
+      <!-- ── Desktop Table (≥768px) ─────────────────────────── -->
+      <div id="tableView" class="hidden md:block overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-cream border-b border-taupe">
+              <th class="text-left px-6 py-3 text-[11px] font-700 text-gray-400 uppercase tracking-wider">Patient</th>
+              <th class="text-left px-4 py-3 text-[11px] font-700 text-gray-400 uppercase tracking-wider">Age / Gender</th>
+              <th class="text-left px-4 py-3 text-[11px] font-700 text-gray-400 uppercase tracking-wider">Room</th>
+              <th class="text-left px-4 py-3 text-[11px] font-700 text-gray-400 uppercase tracking-wider">Admitted</th>
+              <th class="text-left px-4 py-3 text-[11px] font-700 text-gray-400 uppercase tracking-wider">Status</th>
+              <th class="text-left px-4 py-3 text-[11px] font-700 text-gray-400 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- ── Mobile Cards (<768px) ──────────────────────────── -->
+      <div id="cardsView" class="md:hidden p-4 space-y-3" aria-label="Patient cards"></div>
+
+      <!-- Empty / Error State -->
+      <div id="emptyState" class="hidden py-16 text-center">
+        <div class="w-16 h-16 rounded-3xl bg-cream border border-taupe flex items-center justify-center mx-auto mb-4">
+          <i class="fas fa-user-nurse text-2xl text-gray-200"></i>
+        </div>
+        <p id="emptyMsg" class="text-gray-400 font-600 text-sm">No patients found</p>
+        <p class="text-gray-300 text-xs mt-1">Try adjusting your search or filters</p>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loadingState" class="p-6 space-y-3">
+        <div class="shimmer h-10 rounded-2xl"></div>
+        <div class="shimmer h-10 rounded-2xl"></div>
+        <div class="shimmer h-10 rounded-2xl"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL: ADMIT PATIENT
+══════════════════════════════════════════════════════════ -->
+<div id="admitModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" onclick="closeAdmitModal()"></div>
+  <div class="modal-box relative bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-modal
+              max-h-[92vh] overflow-y-auto">
+    <!-- Header -->
+    <div class="sticky top-0 bg-white rounded-t-3xl sm:rounded-t-3xl px-6 py-4 border-b border-taupe flex items-center justify-between z-10">
+      <div>
+        <h3 class="text-base font-700 text-gray-800">Admit New Patient</h3>
+        <p class="text-xs text-gray-400 mt-0.5">Fill in the details below</p>
+      </div>
+      <button onclick="closeAdmitModal()"
+              class="w-8 h-8 rounded-xl bg-cream hover:bg-gray-100 flex items-center justify-center transition-colors">
+        <i class="fas fa-xmark text-gray-400"></i>
+      </button>
+    </div>
+
+    <form id="admitForm" class="px-6 py-5 space-y-4">
+      <!-- Avatar Upload -->
+      <div>
+        <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Profile Photo</label>
+        <div id="dropZone"
+             class="mt-2 border-2 border-dashed border-taupe rounded-2xl p-6 text-center cursor-pointer
+                    hover:border-apricot hover:bg-[#fff9f5] transition-all"
+             onclick="document.getElementById('avatarInput').click()"
+             ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+          <div id="dropPlaceholder">
+            <div class="w-11 h-11 rounded-2xl bg-cream border border-taupe flex items-center justify-center mx-auto mb-2">
+              <i class="fas fa-cloud-arrow-up text-gray-300 text-lg"></i>
+            </div>
+            <p class="text-sm text-gray-400 font-500">Click or drag &amp; drop</p>
+            <p class="text-xs text-gray-300 mt-0.5">PNG, JPG, WEBP · Max 5 MB</p>
+          </div>
+          <div id="dropPreview" class="hidden flex-col items-center gap-2">
+            <img id="avatarPreview" src="" alt="Preview" class="w-20 h-20 rounded-2xl object-cover border border-taupe shadow-sm" />
+            <p id="previewFilename" class="text-xs text-gray-400 font-500"></p>
+            <p class="text-[10px] text-apricot font-600">Click to change</p>
+          </div>
+        </div>
+        <input id="avatarInput" type="file" name="avatar" accept="image/*" class="hidden" onchange="previewAvatar(this)" />
+      </div>
+
+      <!-- Name + Age -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Full Name *</label>
+          <input id="admitName" name="name" type="text" required placeholder="e.g. Sita Sharma"
+                 class="field mt-1.5 w-full px-4 py-2.5 rounded-2xl border border-taupe bg-cream
+                        text-sm text-gray-700 placeholder-gray-300 transition-all" />
+        </div>
+        <div>
+          <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Age *</label>
+          <input id="admitAge" name="age" type="number" required min="0" max="150" placeholder="32"
+                 class="field mt-1.5 w-full px-4 py-2.5 rounded-2xl border border-taupe bg-cream
+                        text-sm text-gray-700 placeholder-gray-300 transition-all" />
+        </div>
+      </div>
+
+      <!-- Gender + Contact -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Gender *</label>
+          <select id="admitGender" name="gender" required
+                  class="field mt-1.5 w-full px-4 py-2.5 rounded-2xl border border-taupe bg-cream
+                         text-sm text-gray-700 transition-all appearance-none">
+            <option value="" disabled selected>Select</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Contact *</label>
+          <input id="admitContact" name="contact" type="tel" required placeholder="9876543210"
+                 class="field mt-1.5 w-full px-4 py-2.5 rounded-2xl border border-taupe bg-cream
+                        text-sm text-gray-700 placeholder-gray-300 transition-all" />
+        </div>
+      </div>
+
+      <!-- Room -->
+      <div>
+        <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Room Number *</label>
+        <input id="admitRoom" name="room_number" type="number" required min="1" placeholder="104"
+               class="field mt-1.5 w-full px-4 py-2.5 rounded-2xl border border-taupe bg-cream
+                      text-sm text-gray-700 placeholder-gray-300 transition-all" />
+      </div>
+
+      <p id="admitError" class="hidden text-xs font-600 text-coralText bg-coral px-4 py-2.5 rounded-xl"></p>
+
+      <button id="admitBtn" type="submit"
+              class="grad-primary w-full py-3 rounded-2xl text-sm font-700 text-white shadow-md
+                     hover:shadow-lg transition-all flex items-center justify-center gap-2">
+        <i class="fas fa-plus text-xs"></i> Admit Patient
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL: ADD MEDICAL RECORD
+══════════════════════════════════════════════════════════ -->
+<div id="recordModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" onclick="closeRecordModal()"></div>
+  <div class="modal-box relative bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-modal">
+    <div class="px-6 py-4 border-b border-taupe flex items-center justify-between">
+      <div>
+        <h3 class="text-base font-700 text-gray-800">Add Medical Record</h3>
+        <p class="text-xs text-gray-400 mt-0.5">For: <span id="recordPatientName" class="font-700 text-gray-600"></span></p>
+      </div>
+      <button onclick="closeRecordModal()"
+              class="w-8 h-8 rounded-xl bg-cream hover:bg-gray-100 flex items-center justify-center transition-colors">
+        <i class="fas fa-xmark text-gray-400"></i>
+      </button>
+    </div>
+    <form id="recordForm" class="px-6 py-5 space-y-4">
+      <input type="hidden" id="recordPatientId" name="patient_id" />
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Diagnosis *</label>
+          <input name="diagnosis" type="text" required placeholder="e.g. Seasonal Fever"
+                 class="field mt-1.5 w-full px-4 py-2.5 rounded-2xl border border-taupe bg-cream
+                        text-sm text-gray-700 placeholder-gray-300 transition-all" />
+        </div>
+        <div>
+          <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Doctor *</label>
+          <input name="doctor_name" type="text" required placeholder="Dr. Name"
+                 class="field mt-1.5 w-full px-4 py-2.5 rounded-2xl border border-taupe bg-cream
+                        text-sm text-gray-700 placeholder-gray-300 transition-all" />
+        </div>
+      </div>
+
+      <div>
+        <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Treatment *</label>
+        <input name="treatment" type="text" required placeholder="e.g. Paracetamol 500mg twice daily"
+               class="field mt-1.5 w-full px-4 py-2.5 rounded-2xl border border-taupe bg-cream
+                      text-sm text-gray-700 placeholder-gray-300 transition-all" />
+      </div>
+
+      <div>
+        <label class="text-[11px] font-700 text-gray-400 uppercase tracking-widest">Notes</label>
+        <textarea name="notes" rows="3" placeholder="Additional clinical notes…"
+                  class="field mt-1.5 w-full px-4 py-2.5 rounded-2xl border border-taupe bg-cream
+                         text-sm text-gray-700 placeholder-gray-300 transition-all resize-none"></textarea>
+      </div>
+
+      <p id="recordError" class="hidden text-xs font-600 text-coralText bg-coral px-4 py-2.5 rounded-xl"></p>
+
+      <button type="submit"
+              class="grad-primary w-full py-3 rounded-2xl text-sm font-700 text-white shadow-md
+                     hover:shadow-lg transition-all flex items-center justify-center gap-2">
+        <i class="fas fa-file-medical text-xs"></i> Save Medical Record
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL: PATIENT DETAILS
+══════════════════════════════════════════════════════════ -->
+<div id="detailsModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" onclick="closeDetailsModal()"></div>
+  <div id="detailsBox"
+       class="modal-box relative bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-modal
+              max-h-[90vh] overflow-y-auto">
+    <!-- Injected by JS -->
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TOAST
+══════════════════════════════════════════════════════════ -->
+<div id="toast"
+     class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-2xl shadow-lg
+            text-sm font-600 text-white pointer-events-none opacity-0 translate-y-2
+            flex items-center gap-2 whitespace-nowrap">
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

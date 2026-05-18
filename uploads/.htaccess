@@ -1,0 +1,18 @@
+# ============================================================
+# WellCare — uploads/.htaccess
+# Security: Only allow direct access to image files.
+# Block execution of PHP or any other scripts.
+# ============================================================
+
+Options -Indexes
+Options -ExecCGI
+
+# Deny all PHP execution inside this folder
+<FilesMatch "\.(php|php3|php4|php5|phtml|pl|cgi|sh|py)$">
+    Deny from all
+</FilesMatch>
+
+# Only allow image file types to be served
+<FilesMatch "\.(jpg|jpeg|png|gif|webp|svg)$">
+    Allow from all
+</FilesMatch>
